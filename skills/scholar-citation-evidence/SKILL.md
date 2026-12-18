@@ -52,6 +52,7 @@ güncelleyin. Durumlar: `Pending`, `In progress`, `Blocked`, `Complete`. Bir ad�
 | S03 | `Rscript scripts/03_download_pdfs.R` | Yalnızca açık erişim; başlık doğrulaması yapılır |
 | S04 | `Rscript scripts/04_copy_fulltext.R` | `citinigs/` kopyaları (SHA-256 doğrulamalı) |
 | S05 | `Rscript scripts/05_index_status.R` | DOAJ API otomatik; WoS/Scopus/TR Dizin elle |
+| S05b | `Rscript scripts/05b_journal_site_capture.R` | İsteğe bağlı: dergi web sitesi indeks sayfası kanıtı |
 | S06 | `Rscript scripts/06_run_highlight.R` | Kaynakça + metin içi atıf eşleştirme ve işaretleme |
 | S07 | `Rscript scripts/07_merge.R` | Kanıt PDF'lerinin birleştirilmesi |
 | S08 | `Rscript scripts/08_build_citation_table.R` | Özet tablo |
@@ -84,6 +85,23 @@ Tüm adımlar önbellekli ve yeniden çalıştırılabilir; `--force` yeniden he
   dosyasını oluşturur. Dergi listede yoksa `raw_data/index_pages/manual_verdicts.csv` dosyasına
   `issn,index,not_found,<tarih>` satırı eklenir. Hiçbir indekste bulunamayan dergi için "Not indexed" not
   sayfası üretilir.
+
+### S05b: Dergi web sitesindeki indeks bilgisi (kullanıcı isterse)
+
+- Kullanıcı "atıf veren derginin websitesindeki bilgilerle endeksleri elde et" derse: her dergi için
+  Chrome'da derginin kendi "About / Indexing / Dizinler" sayfasını açın, listeyi **değiştirmeden**
+  `raw_data/index_pages/journal_site/journal_sites.csv` dosyasına yazın (sütunlar README §5.4).
+  Tahmin etmeyin: listede yoksa boş bırakın; yalnızca JIF/CiteScore varsa `note` sütununda "çıkarım" deyin.
+- `Rscript scripts/05b_journal_site_capture.R` ile PDF alın. Sonucu açıp kontrol edin: çerez duvarı,
+  Cloudflare veya listenin başka bir yazıyla karışması (ör. "Indexed in" misyon metninde) sık görülür.
+  Böyle ise çerezleri **reddedip** Chrome'da ekran görüntüsü alın; `.jpg` dosyasını saklayın, başlıklı
+  `<journal_key>_site.pdf` üretin, kaynak kaydını yazın. Kötü yakalamaları `intermediate/rejected_index_pages/`
+  klasörüne taşıyın.
+- Site açılmıyorsa, listesi yoksa veya şüpheli içerik (ör. enjekte edilmiş kumar spam'i) varsa
+  `journal_site/not_obtained.csv` dosyasına nedeniyle yazın ve kullanıcıya bildirin.
+- Dergi sitesi beyanı resmî doğrulama değildir: 'VAR' yalnızca API kaydı veya resmî kanıt sayfası içindir.
+- PDF ilk sayfasındaki dergi adı metadata ile çelişiyorsa `raw_data/metadata/manual_journal_overrides.csv`;
+  yanlış yıl veya mükerrer kayıt için `raw_data/metadata/manual_pair_flags.csv` kullanın.
 
 ### Elle eklenen PDF'ler
 

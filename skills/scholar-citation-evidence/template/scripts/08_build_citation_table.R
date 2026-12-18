@@ -20,7 +20,7 @@ tab <- pairs |>
   left_join(meta |> select(citing_key, doi, authors, journal, issn_l, issns, meta_review = needs_review), by = "citing_key") |>
   left_join(ft |> select(pair_id, fulltext_pdf, fulltext_status), by = "pair_id") |>
   left_join(pj |> select(pair_id, journal_key), by = "pair_id") |>
-  left_join(ist |> select(journal_key, index_status, issn), by = "journal_key") |>
+  left_join(ist |> select(journal_key, index_status, issn, journal_corr = journal), by = "journal_key") |>
   left_join(mrg |> select(pair_id, merged_pdf, merge_status, merge_notes), by = "pair_id") |>
   left_join(mt |> select(pair_id, match_notes = notes), by = "pair_id") |>
   mutate(
@@ -35,7 +35,7 @@ tab <- pairs |>
     })) |>
   transmute(No = no, `Cited Paper` = cited_title, `Cited Year` = cited_year,
             `Citing Paper` = citing_title, `Citing Authors` = coalesce(authors, citing_author),
-            `Citing Year` = citing_year, `Citing Journal` = coalesce(journal, citing_venue),
+            `Citing Year` = citing_year, `Citing Journal` = coalesce(journal_corr, journal, citing_venue),
             ISSN = coalesce(issn, issn_l), `Index Status` = coalesce(index_status, "Pending"),
             `DOI / URL` = coalesce(ifelse(is.na(doi), NA, paste0("https://doi.org/", doi)), citing_url),
             `Full-Text PDF (citinigs/)` = coalesce(fulltext_pdf, ""), `Merged PDF (citation/)` = coalesce(merged_pdf, ""),
@@ -45,6 +45,17 @@ names(tab)[names(tab) == "Full-Text PDF (citinigs/)"] <- glue("Full-Text PDF ({c
 names(tab)[names(tab) == "Merged PDF (citation/)"] <- glue("Merged PDF ({cfg$result_dir %||% 'sonuc'}/)")
 
 dir_create("output")
+# manual review flags (raw_data/metadata/manual_pair_flags.csv: citing_key,flag,note) -> needs_review + note
+flf <- "raw_data/metadata/manual_pair_flags.csv"
+if (file_exists(flf)) {
+  fl <- read_csv(flf, show_col_types = FALSE, col_types = cols(.default = "c"))
+  ck <- pairs$citing_key[match(tab$No, pairs$no)]
+  for (k in seq_len(nrow(fl))) {
+    i <- which(ck == fl$citing_key[k]); if (!length(i)) next
+    tab$Status[i] <- "needs_review"
+    tab$Notes[i] <- ifelse(nzchar(tab$Notes[i]), paste0(tab$Notes[i], "; ", fl$note[k]), fl$note[k])
+  }
+}
 write_csv(tab, "output/citation_summary.csv")
 sheets <- c(list(All = tab), split(tab, tab$`Cited Paper`))
 names(sheets) <- make.unique(substr(gsub("[\\[\\]:*?/\\\\]", "", names(sheets)), 1, 31), sep = "_")

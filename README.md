@@ -171,9 +171,10 @@ Claude: [run_all.R] 21/21 Complete, denetim 5/5.
 | S02b | `scripts/02b_resolve_metadata.R` | OpenAlex + Crossref ile DOI, tam yazar listesi, dergi adı, ISSN, açık erişim bağlantısı. Başlık benzerliği ≥ 0.90 ve yıl ±1 ise kabul. Zayıf eşleşme bilgi vermez. | `intermediate/citing_metadata.csv` |
 | S03 | `scripts/03_download_pdfs.R` | Açık erişim PDF'i sırasıyla OpenAlex, Unpaywall, Scholar bağlantısı ve DOI üzerinden dener. İndirilen dosyanın ilk iki sayfasında makale başlığını doğrular. | `raw_data/pdfs/`, `output/manual_downloads.csv` |
 | S04 | `scripts/04_copy_fulltext.R` | Tam metinleri `citinigs/<no>_<ad>.pdf` olarak kopyalar (SHA-256 kontrolü) | `citinigs/` |
-| S05 | `scripts/05_index_status.R` | Dergileri ISSN ile gruplar. DOAJ'ı API ile kontrol eder. WoS/Scopus/TR Dizin için elle yakalama listesi hazırlar. Hiçbir indekste yoksa "Not indexed" sayfası üretir. | `intermediate/index_status.csv`, `output/manual_index_capture.csv` |
+| S05 | `scripts/05_index_status.R` | Dergileri ISSN ile gruplar. DOAJ'ı API ile kontrol eder. WoS/Scopus/TR Dizin için elle yakalama listesi hazırlar. Hiçbir indekste yoksa "Not indexed" sayfası üretir. Dergi web sitesi bilgisi varsa durumu "Dergi sitesine göre: …" olarak ayrıca yazar. | `intermediate/index_status.csv`, `output/manual_index_capture.csv` |
+| S05b | `scripts/05b_journal_site_capture.R` (isteğe bağlı) | `raw_data/index_pages/journal_site/journal_sites.csv` dosyasındaki dergi web sitesi sayfalarını PDF olarak kaydeder. Yalnızca indeks listesini içeren sayfayı tutar; bot-kontrol sayfalarını reddeder. | `raw_data/index_pages/journal_site/<anahtar>_site.pdf` |
 | S06 | `scripts/06_run_highlight.R` → `06_highlight.py` | Kaynakçayı bulur ve girdilere böler (numaralı veya yazar-yıl). Atıf yapılan makaleyi bulanık eşleştirir (rapidfuzz ≥ 85 + soyadı + yıl veya DOI). Metin içi atıfları bulur (`[12]`, `(3, 5–7)`, `Soyad et al., 2020`, `Soyad ve ark., 2020`, `vd.`) ve sarıyla işaretler. | `intermediate/matches/*.json`, `intermediate/highlighted/`, `intermediate/previews/*.png` |
-| S07 | `scripts/07_merge.R` | Sırayla indeks bilgi sayfası (+ varsa kanıt sayfaları), ilk sayfa, metin içi atıf sayfaları ve kaynakça sayfalarını birleştirir. İndeks bilgi sayfasında yalnızca API kaydı veya ekli kanıt sayfasıyla doğrulanan indeksler 'VAR' yazar; diğerleri 'Doğrulanmadı'. Sayfa sayısını ve işaretlerin korunduğunu doğrular. | `sonuc/` |
+| S07 | `scripts/07_merge.R` | Sırayla indeks bilgi sayfası (+ varsa kanıt sayfaları), ilk sayfa, metin içi atıf sayfaları ve kaynakça sayfalarını birleştirir. İndeks bilgi sayfasında yalnızca API kaydı veya ekli kanıt sayfasıyla doğrulanan indeksler 'VAR' yazar; derginin kendi sitesindeki beyan ayrı bir satırda "Dergi web sitesine göre: …" olarak ve listenin aynısıyla verilir, site sayfası da eklenir. Sayfa sayısını ve işaretlerin korunduğunu doğrular. | `sonuc/` |
 | S08 | `scripts/08_build_citation_table.R` | Özet tablo ve istatistikler | `output/citation_summary.*` |
 | S09 | `scripts/09_audit.R` | Tablo ile klasörlerin birebir eşleşmesini, PDF yapısını, işaretleri ve kaynak kayıtlarını denetler | `output/audit_report.md` |
 
@@ -235,6 +236,41 @@ bulunur:
 4. `Rscript run_all.R` çalıştırın. Dosyalar otomatik algılanır ve kaynak kaydına eklenir.
 
 > CAPTCHA/Cloudflare "Verify you are human" sayfası kanıt değildir. Skill bu tür sayfaları otomatik reddeder.
+
+### 5.4 Dergi web sitesindeki indeks bilgisi (S05b, isteğe bağlı)
+
+Resmî veri tabanlarına (WoS, Scopus, TR Dizin) giriş yapamıyorsanız, atıf yapan derginin **kendi web
+sitesindeki** indeks listesini kanıt olarak ekleyebilirsiniz. Claude'a şöyle deyin:
+
+```text
+atıf veren derginin websitesindeki bilgiler kullanarak endeksleri elde et
+```
+
+Claude, Chrome'da her derginin "Hakkında / Indexing / Dizinler" sayfasını açar ve listeyi **aynen**
+`raw_data/index_pages/journal_site/journal_sites.csv` dosyasına yazar:
+
+```csv
+journal_key,journal,url,needle,indexes_listed,wos,scopus,trdizin,doaj,pubmed,note,captured,method
+1234-5678,Örnek Dergi,https://.../indexing,Indexed in,"SCIE; Scopus; DOAJ",SCIE,yes,,yes,,,2026-12-19,Claude in Chrome
+```
+
+- `journal_key`: ISSN-L (ISSN yoksa `noissn_<Dergi_Adı>`), `needle`: sayfada listenin başladığı metin.
+- Sonra `Rscript scripts/05b_journal_site_capture.R` sayfaları PDF olarak kaydeder. Çerez duvarı veya
+  Cloudflare yüzünden başsız tarayıcı başarısız olursa Claude Chrome'da ekran görüntüsü alır; görüntü
+  `.jpg` olarak saklanır, yanına başlıklı `<journal_key>_site.pdf` üretilir.
+- Bilgi alınamayan dergiler `journal_site/not_obtained.csv` dosyasına nedeniyle yazılır.
+
+> **Önemli:** dergi sitesindeki bilgi derginin **kendi beyanıdır**, resmî doğrulama değildir. Kanıt
+> sayfasında "Dergi web sitesine göre" olarak ayrı gösterilir; 'VAR' yalnızca resmî kayıt için kullanılır.
+> Sitede yalnızca Impact Factor / CiteScore gösteriliyorsa WoS/Scopus bunlardan **çıkarım** olarak not edilir.
+> "Türk Medline", MEDLINE değildir; "Türk Tıp Dizini", TR Dizin'in eski adıdır.
+
+### 5.5 Elle düzeltme dosyaları
+
+| Dosya | Ne için | Sütunlar |
+|---|---|---|
+| `raw_data/metadata/manual_journal_overrides.csv` | Metadata'da yanlış/eksik dergi adı veya ISSN (PDF'in ilk sayfasından düzeltme) | `citing_key,journal,issn,note` |
+| `raw_data/metadata/manual_pair_flags.csv` | Bir atıfı incelemeye işaretleme: yanlış yıl (`wrong_year`), mükerrer kayıt (`duplicate`) vb. Tabloda `needs_review` olur, not eklenir | `citing_key,flag,note` |
 
 ---
 

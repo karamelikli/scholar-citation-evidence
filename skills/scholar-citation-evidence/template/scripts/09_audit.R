@@ -53,7 +53,8 @@ if (is.null(pairs) || is.null(tab)) { add("pairs.csv and citation_summary.csv ex
     f <- comp[[mcol]][k]; pid <- pairs$pair_id[pairs$no == comp$No[k]]
     ck <- rd("intermediate/index_checks.csv"); ck <- ck[ck$journal_key == pj$journal_key[pj$pair_id == pid] & ck$verdict == "indexed", ]
     info <- as.character(path("intermediate/index_notes", paste0(pid, "_index_info.pdf")))
-    proofs <- c(info, na.omit(ck$proof)); proofs <- proofs[file_exists(proofs)]
+    site_pdf <- as.character(path("raw_data/index_pages/journal_site", paste0(pj$journal_key[pj$pair_id == pid], "_site.pdf")))
+    proofs <- unique(c(info, site_pdf, na.omit(ck$proof))); proofs <- proofs[file_exists(proofs)]
     n_proof <- sum(map_int(proofs, qpdf::pdf_length))
     m <- read_json(path("intermediate/matches", paste0(pid, ".json")))
     code <- paste0(

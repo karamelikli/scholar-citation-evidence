@@ -17,6 +17,17 @@ CAPTURE <- "--capture" %in% ARGS   # opt-in: sites behind Cloudflare return a bo
 
 pairs <- read_csv("intermediate/pairs.csv", show_col_types = FALSE, col_types = cols(.default = "c"))
 meta  <- read_csv("intermediate/citing_metadata.csv", show_col_types = FALSE, col_types = cols(.default = "c"))
+# manual corrections of the citing venue (e.g. read from the PDF's first page): citing_key,journal,issn,note
+ovf <- "raw_data/metadata/manual_journal_overrides.csv"
+if (file_exists(ovf)) {
+  ov <- read_csv(ovf, show_col_types = FALSE, col_types = cols(.default = "c"))
+  for (k in seq_len(nrow(ov))) {
+    i <- which(meta$citing_key == ov$citing_key[k]); if (!length(i)) next
+    meta$journal[i] <- ov$journal[k]
+    meta$issn_l[i] <- ov$issn[k] %||% NA; meta$issns[i] <- ov$issn[k] %||% NA
+    if (is.na(ov$issn[k])) meta$publisher[i] <- NA
+  }
+}
 
 first_issn <- function(issn_l, issns) {
   x <- c(issn_l, str_split(issns %||% "", ";\\s*")[[1]])
@@ -38,7 +49,7 @@ journals <- pj |> group_by(journal_key) |>
 write_csv(journals, "intermediate/journals.csv")
 log_step("S05 start: ", nrow(journals), " journals (", sum(is.na(journals$issn)), " without ISSN)")
 
-INDEXES <- c(wos = "Web of Science (Clarivate MJL)", scopus = "Scopus", trdizin = "TR Dizin",
+INDEXES <- c(wos = "Web of Science", scopus = "Scopus", trdizin = "TR Dizin",
              doaj = "DOAJ", pubmed = "PubMed/MEDLINE")
 search_url <- function(index, issn, journal) {
   q <- utils::URLencode(issn %||% journal, reserved = TRUE)
@@ -127,6 +138,25 @@ for (k in seq_len(nrow(journals))) {
   }
 }
 idx <- bind_rows(rows)
+
+# ---- indexes declared on the journal's own website (raw_data/index_pages/journal_site/journal_sites.csv) ----
+# Kept separate from the verdict: a journal's own statement is not a database verification.
+sitef <- path(idir, "journal_site", "journal_sites.csv")
+site_keys <- character()
+idx$site <- NA_character_; idx$site_source <- NA_character_; idx$site_proof <- NA_character_
+if (file_exists(sitef)) {
+  js_site <- read_csv(sitef, show_col_types = FALSE, col_types = cols(.default = "c"))
+  site_keys <- js_site$journal_key
+  for (k in seq_len(nrow(js_site))) for (ix in names(INDEXES)) {
+    v <- js_site[[ix]][k]
+    i <- which(idx$journal_key == js_site$journal_key[k] & idx$index == ix)
+    if (!length(i) || is.na(v) || !nzchar(v)) next
+    pf <- path(idir, "journal_site", paste0(js_site$journal_key[k], "_site.pdf"))
+    idx$site[i] <- v
+    idx$site_source[i] <- paste0(js_site$url[k], " (", js_site$captured[k], ")")
+    idx$site_proof[i] <- if (file_exists(pf)) as.character(pf) else NA
+  }
+}
 manual_df <- bind_rows(manual)
 write_csv(manual_df %||% tibble(), "output/manual_index_capture.csv")
 
@@ -147,10 +177,16 @@ status <- journals |> rowwise() |> mutate(
   indexed_in = paste(INDEXES[idx$index[idx$journal_key == journal_key & idx$verdict == "indexed" & !is.na(idx$proof)]], collapse = "; "),
   proof_files = paste(na.omit(idx$proof[idx$journal_key == journal_key & idx$verdict == "indexed"]), collapse = "; "),
   unchecked = paste(idx$index[idx$journal_key == journal_key & idx$verdict == "unchecked" & idx$index %in% c("wos", "scopus", "trdizin")], collapse = ", "),
-  checked = paste(INDEXES[idx$index[idx$journal_key == journal_key & idx$verdict == "not_found"]], collapse = ", ")
+  checked = paste(INDEXES[idx$index[idx$journal_key == journal_key & idx$verdict == "not_found"]], collapse = ", "),
+  has_site = journal_key %in% site_keys,
+  site_listed = { s <- idx[idx$journal_key == journal_key & !is.na(idx$site), ]
+                  if (nrow(s)) paste0(INDEXES[s$index], " (", s$site, ")", collapse = "; ") else "" }
 ) |> ungroup() |> mutate(
   index_status = case_when(
     nzchar(indexed_in) ~ indexed_in,
+    nzchar(site_listed) ~ paste0("Dergi sitesine göre: ", site_listed),
+    has_site ~ "Dergi sitesinde WoS / Scopus / TR Dizin / DOAJ / PubMed belirtilmemiş",
+    grepl("tezi", journal, ignore.case = TRUE) ~ "Tez (dergi değil; indeks uygulanmaz)",
     nzchar(unchecked)  ~ paste0("Blocked (unchecked: ", unchecked, ")"),
     TRUE               ~ paste0("Not indexed (checked: ", checked, ", ", Sys.Date(), ")")))
 status$note_pdf <- NA_character_
