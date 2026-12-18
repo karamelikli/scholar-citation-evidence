@@ -1,0 +1,14 @@
+config.yml
+*.cookie
+cookies.txt
+.Renviron
+.venv/
+renv/library/
+renv/staging/
+.Rhistory
+.RData
+logs/
+intermediate/
+raw_data/pdfs/
+citinigs/
+sonuc/

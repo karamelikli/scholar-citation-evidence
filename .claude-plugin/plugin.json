@@ -1,0 +1,20 @@
+{
+  "name": "scholar-citation-evidence",
+  "version": "1.0.0",
+  "description": "Google Scholar atıflarını toplar; tam metin, dergi indeks kanıtı ve işaretlenmiş atıf sayfalarından kanıt PDF'leri ve özet tablo üretir (R scholar + PyMuPDF).",
+  "author": {
+    "name": "karamelikli"
+  },
+  "keywords": [
+    "google-scholar",
+    "citation",
+    "atif",
+    "tesvik",
+    "evidence",
+    "r",
+    "pymupdf"
+  ],
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/karamelikli/scholar-citation-evidence",
+  "repository": "https://github.com/karamelikli/scholar-citation-evidence"
+}

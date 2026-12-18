@@ -1,0 +1,9 @@
+# config.yml — pipeline parameters. Copy to config.yml and fill in. config.yml is NOT committed (.gitignore).
+scholar_id: "XXXXXXXXXXXX"     # user= value of the Google Scholar profile URL (12 characters)
+target_year: 2026              # citing year
+fulltext_dir: "citinigs"       # folder for the full texts of citing papers
+contact_email: "name@example.org"   # Crossref/OpenAlex/Unpaywall polite pool (required by Unpaywall)
+scholar_cookie_file: ""        # optional; Netscape cookie file of your own Scholar session (also SCHOLAR_COOKIE_FILE env var)
+request_delay_sec: 5           # seconds between Scholar requests (minimum 5)
+max_retries: 3
+result_dir: "sonuc"            # birleştirilmiş kanıt PDF'lerinin klasörü

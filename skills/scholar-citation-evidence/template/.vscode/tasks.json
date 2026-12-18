@@ -1,0 +1,125 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "S02 Fetch Scholar",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/02_fetch_scholar.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S02b Resolve metadata",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/02b_resolve_metadata.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S03 Download PDFs",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/03_download_pdfs.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S04 Copy full text",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/04_copy_fulltext.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S05 Index status",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/05_index_status.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S06 Highlight",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/06_run_highlight.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S07 Merge",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/07_merge.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S08 Summary table",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/08_build_citation_table.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "S09 Audit",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "scripts/09_audit.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run all",
+      "type": "shell",
+      "command": "Rscript",
+      "args": [
+        "run_all.R"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

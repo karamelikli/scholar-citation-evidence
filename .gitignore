@@ -1,0 +1,9 @@
+# Bu depo yalnızca skill kodunu içerir. Kişisel veri, PDF ve çerez eklemeyin.
+config.yml
+*.cookie
+cookies.txt
+.Renviron
+.venv/
+__pycache__/
+*.pyc
+.DS_Store

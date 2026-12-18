@@ -1,0 +1,11 @@
+{
+  "name": "scholar-citation-evidence",
+  "owner": { "name": "karamelikli" },
+  "plugins": [
+    {
+      "name": "scholar-citation-evidence",
+      "source": "./",
+      "description": "Google Scholar atıf kanıtı paketi: tam metinler, indeks kanıtı, işaretlenmiş atıf PDF'leri, özet tablo."
+    }
+  ]
+}
